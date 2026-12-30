@@ -83,7 +83,7 @@ export default function Home() {
               aria-hidden="true"
               className={`flex aspect-[16/10] w-full items-center justify-center rounded-xl bg-tint text-sm text-muted md:w-[53%] ${i % 2 === 1 ? "md:order-2" : ""}`}
             >
-              {c.context.split(" · ")[0]}
+              {c.visual} · screenshot
             </div>
             <div className="flex flex-col gap-3 md:flex-1 md:gap-3.5">
               <Eyebrow>
@@ -107,7 +107,7 @@ export default function Home() {
           </article>
         ))}
 
-        <ul className="grid gap-4 sm:gap-6 md:grid-cols-3">
+        <ul className="grid gap-4 sm:gap-6 lg:grid-cols-3">
           {more.map((c) => (
             <li key={c.slug}>
               <article className="flex h-full flex-col gap-2.5 rounded-xl border border-line p-5 hover:border-[#c9cdd3] sm:p-7">

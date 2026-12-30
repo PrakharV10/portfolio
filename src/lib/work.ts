@@ -6,6 +6,8 @@ export type CaseStudy = {
   role: string;
   tags: string[];
   featured: boolean;
+  /** Short label shown in the screenshot placeholder until a real image is added. */
+  visual: string;
   /** Date the case study was last edited (YYYY-MM-DD). Used for the sitemap and Article JSON-LD. */
   updated: string;
 };
@@ -13,6 +15,7 @@ export type CaseStudy = {
 export const caseStudies: CaseStudy[] = [
   {
     slug: "cascaid-monorepo",
+    visual: "Cascaid apps",
     title: "One monorepo for four healthcare apps",
     summary:
       "Set up Turborepo from scratch with shared packages, lint and type standards, and feature flags for client branding and staged rollouts.",
@@ -24,6 +27,7 @@ export const caseStudies: CaseStudy[] = [
   },
   {
     slug: "report-engine",
+    visual: "Report engine",
     title: "A report engine that writes its own layouts",
     summary:
       "A JSON-driven rendering engine behind 10 report types, plus an LLM pipeline that turns a plain-English prompt into a report definition.",
@@ -35,6 +39,7 @@ export const caseStudies: CaseStudy[] = [
   },
   {
     slug: "staynow-booking",
+    visual: "StayNow booking",
     title: "Search to payment in Next.js",
     summary:
       "Real-time pricing over Server-Sent Events, map-based discovery and Razorpay checkout.",
@@ -46,6 +51,7 @@ export const caseStudies: CaseStudy[] = [
   },
   {
     slug: "invact-metaversity",
+    visual: "Metaversity campus",
     title: "3D campus in the browser",
     summary:
       "Founding engineer on Next.js and React Three Fiber; cut network load by 90% with asset and CDN work.",
