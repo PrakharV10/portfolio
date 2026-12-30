@@ -1,0 +1,14 @@
+## The problem
+
+Cascaid needed several React apps for patients, staff and white-label clients. Building each one on its own would have meant copied components, drifting lint rules and slow releases.
+
+## What I did
+
+- Set up a Turborepo monorepo from scratch, with shared packages for UI, configuration and TypeScript and ESLint standards.
+- Added versioning for the shared packages so apps could upgrade on their own schedule.
+- Added feature flags for client branding and staged rollouts across 2 white-label tenants.
+
+## The result
+
+- 4 React applications run from one repository.
+- The production bundle went from 18 MB to 9 MB through code splitting, tree shaking and lazy loading.

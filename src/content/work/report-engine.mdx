@@ -1,0 +1,13 @@
+## The problem
+
+Every new health report was built by hand, which made report work slow and hard to keep consistent.
+
+## What I did
+
+- Designed a JSON-driven, server-driven UI rendering engine: a report is a definition, and the engine draws it.
+- Built an LLM pipeline that turns a plain-English prompt into a structured report definition, so new reports can be drafted without hand-writing JSON.
+
+## The result
+
+- One engine powers 10 report types.
+- Building a health report takes 80% less time.
