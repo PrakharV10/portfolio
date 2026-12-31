@@ -13,16 +13,16 @@ type FlowProps = {
  */
 export function Flow({ steps, caption, compact = false }: FlowProps) {
   const box = compact
-    ? "rounded-lg border border-line bg-white px-2.5 py-1.5"
+    ? "whitespace-nowrap rounded-md border border-line bg-white px-2 py-1"
     : "min-w-0 flex-1 rounded-lg border border-line bg-white px-3 py-3 sm:px-3.5";
-  const title = compact ? "text-[12px] font-semibold leading-snug text-ink" : "text-sm font-semibold leading-snug text-ink";
+  const title = compact ? "text-[11px] font-semibold leading-snug text-ink" : "text-sm font-semibold leading-snug text-ink";
   const note = compact ? "mt-0.5 text-[11px] leading-snug text-muted" : "mt-1 text-[13px] leading-snug text-muted";
 
   const list = (
     <ol
       className={
         compact
-          ? "flex flex-wrap items-center justify-center gap-1.5"
+          ? "flex flex-col items-center gap-1 lg:flex-row lg:justify-center"
           : "flex flex-col items-stretch gap-2 md:flex-row md:items-center"
       }
     >
@@ -30,7 +30,13 @@ export function Flow({ steps, caption, compact = false }: FlowProps) {
         <li key={s.title} className="contents">
           {i > 0 && (
             <span aria-hidden="true" className="flex shrink-0 items-center justify-center text-accent">
-              <svg width="16" height="16" viewBox="0 0 16 16" className={compact ? "" : "rotate-90 md:rotate-0"} fill="none">
+              <svg
+                width={compact ? 12 : 16}
+                height={compact ? 12 : 16}
+                viewBox="0 0 16 16"
+                className={compact ? "rotate-90 lg:rotate-0" : "rotate-90 md:rotate-0"}
+                fill="none"
+              >
                 <path d="M2 8h11m-4-4 4 4-4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </span>
