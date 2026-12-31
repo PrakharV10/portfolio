@@ -1,9 +1,125 @@
-## The problem
+StayNow is a hotel booking platform with four apps: a guest website, a guest mobile app, an admin panel for hotels, and a super admin panel for the StayNow team. I worked on it at Fountane from May 2023 to December 2024.
 
-StayNow needed a hotel booking experience that showed live prices and took guests from search to payment without friction.
+The frontend team was small. Two developers worked on the mobile app, one on the admin panels, and another developer and I built the guest website, from the home page through search, hotel pages and booking. Roles were flexible, so I also worked on the hotel admin and the super admin later on.
 
-## What I did
+The biggest feature I built end to end was the map search, so it leads this page.
 
-- Built the frontends in Next.js and TypeScript, owning the search-to-payment flow, routing, component structure and state management with Redux and Zustand.
-- Delivered real-time pricing over Server-Sent Events.
-- Added map-based hotel discovery and Razorpay payments.
+## The map search
+
+Guests can search hotels on a map, the way you browse stays on Airbnb. Each hotel shows as a pin with its price. Zoomed out, nearby hotels merge into one cluster marker, which splits into smaller groups and then single pins as you zoom in. Clicking a pin scrolls the results list to that hotel.
+
+<MapSearchDiagram />
+
+### Price pins are React components
+
+Google Maps markers are plain icons, but a price pin needed our own styling and click handling. So each pin is a normal React component, rendered through a portal into a map overlay positioned at the hotel's coordinates.
+
+```tsx
+function PricePin({ map, hotel, onSelect }: PricePinProps) {
+  const [container] = useState(() => document.createElement("div"));
+
+  useEffect(() => {
+    const overlay = new google.maps.OverlayView();
+    overlay.onAdd = () => overlay.getPanes()?.overlayMouseTarget.appendChild(container);
+    overlay.draw = () => {
+      const point = overlay.getProjection().fromLatLngToDivPixel(hotel.position);
+      if (point) container.style.transform = `translate(${point.x}px, ${point.y}px)`;
+    };
+    overlay.onRemove = () => container.remove();
+    overlay.setMap(map);
+    return () => overlay.setMap(null);
+  }, [map, hotel.position, container]);
+
+  return createPortal(
+    <button className="price-pin" onClick={() => onSelect(hotel.id)}>
+      {hotel.price}
+    </button>,
+    container,
+  );
+}
+```
+
+Because the pin is React, it shares the site's styles and state, and it can show a selected or hovered state like any other component.
+
+### Clustering as you zoom
+
+Showing every hotel as its own pin would cover the map when zoomed out. Nearby hotels are grouped into one marker with a count, and the groups are worked out again each time the zoom level or visible area changes. Zooming in breaks a cluster into smaller ones until single price pins appear.
+
+### One component, ready to use
+
+I built the whole map as one component. A page passes in its hotels and a click handler, and the component handles loading Google Maps, pins, clustering and zoom on its own.
+
+```tsx
+<HotelMap
+  hotels={results}
+  onSelect={(id) => scrollToCard(id)}
+/>
+```
+
+That kept the search page simple: all the map logic lives in one place.
+
+## The rest of the guest website
+
+The website is built with Next.js 14 and TypeScript, styled with Tailwind and Radix components. Data comes through RTK Query and Apollo GraphQL. Beyond the map, I built the hotel pages, reviews, the price breakdown and the payment step. At launch, guests saved their card details when they booked and paid at the hotel.
+
+The price breakdown shows every line that makes up the total, so guests see what they're paying for before they book.
+
+```tsx
+type PriceLine = { label: string; amount: number };
+
+function PriceBreakdown({ lines }: { lines: PriceLine[] }) {
+  const total = lines.reduce((sum, line) => sum + line.amount, 0);
+  return (
+    <dl>
+      {lines.map((line) => (
+        <Row key={line.label} label={line.label} value={formatPrice(line.amount)} />
+      ))}
+      <Row label="Total" value={formatPrice(total)} strong />
+    </dl>
+  );
+}
+```
+
+## Tools for hotels
+
+The hotel admin is a separate Next.js 13 app built with Ant Design, RTK Query and generated GraphQL types. Hotels use it to manage rooms, rates, policies and reservations. I worked on two parts of it in 2024.
+
+### A bulk rates and availability grid
+
+Hotels set a price and room count for every room type on every date, so the grid holds a lot of cells. A teammate built the first rates page. I reworked it into a bulk grid that sends only the cells a hotel actually changed, instead of the whole table.
+
+<RatesGridDiagram />
+
+```ts
+function changedCells(original: RateGrid, edited: RateGrid) {
+  return edited.filter((cell) => {
+    const before = original.get(cell.key);
+    return before?.price !== cell.price || before?.rooms !== cell.rooms;
+  });
+}
+```
+
+### A website for each hotel
+
+StayNow also gives each hotel its own booking website. In the admin, I built the screens where a hotel picks a theme, sets its banners, connects a custom domain and sees bookings made through its site. Connecting a domain takes time, so the screen shows which step it's on.
+
+<DomainStatusDiagram />
+
+```ts
+type DomainStatus = "unlinked" | "dns_pending" | "live";
+```
+
+## Promotions in the super admin
+
+The super admin is where the StayNow team manages hotels, destinations, promotions and loyalty. Late in 2024 I built its promotion builder: a three-step form that includes who is eligible and when the offer runs, plus a page that shows how often each promotion was redeemed.
+
+## What shipped
+
+StayNow launched in production. The map search, hotel pages, reviews, price breakdown and payment step I built were part of the live guest website, and the rates grid and hotel website tools shipped in the hotel admin.
+
+## Stack
+
+- **Guest website:** Next.js 14, TypeScript, Tailwind, Radix, RTK Query, Apollo GraphQL, Google Maps
+- **Hotel admin and super admin:** Next.js 13, Ant Design, RTK Query, GraphQL codegen
+
+*Code snippets are simplified to show the approach, not copied from the product.*

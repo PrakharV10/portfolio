@@ -39,13 +39,13 @@ export const caseStudies: CaseStudy[] = [
   },
   {
     slug: "staynow-booking",
-    visual: "StayNow booking",
-    title: "Search to payment in Next.js",
+    visual: "StayNow map search",
+    title: "Price pins on a map: building StayNow's hotel search",
     summary:
-      "Real-time pricing over Server-Sent Events, map-based discovery and Razorpay checkout.",
-    context: "StayNow · Hotel booking",
+      "An Airbnb-style map search with React price pins and clustering, built as one drop-in component, plus the guest booking pages and tools for hotels.",
+    context: "Fountane · StayNow hotel booking",
     role: "Frontend engineer",
-    tags: ["Next.js", "SSE", "Payments"],
+    tags: ["Next.js", "Google Maps", "TypeScript", "RTK Query", "GraphQL"],
     featured: false,
     updated: "2026-12-31",
   },

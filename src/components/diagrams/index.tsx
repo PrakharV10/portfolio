@@ -40,3 +40,35 @@ export function ReportV2Diagram({ compact = false }: { compact?: boolean }) {
 export function BrandFlowDiagram() {
   return <Flow steps={brandSteps} caption="One environment variable picks the brand. Components only read CSS variables." />;
 }
+
+const mapSteps = [
+  { title: "Search results", note: "Hotels with a position and price" },
+  { title: "HotelMap", note: "One component, imported once" },
+  { title: "Clusters", note: "Nearby hotels merged when zoomed out" },
+  { title: "Price pins", note: "Clusters split as you zoom in" },
+  { title: "Results list", note: "Clicking a pin scrolls to the hotel" },
+];
+
+const ratesSteps = [
+  { title: "Hotel edits cells", note: "Price and rooms per date" },
+  { title: "Compare with original", note: "Find the cells that changed" },
+  { title: "Send changes only", note: "Not the whole table" },
+];
+
+const domainSteps = [
+  { title: "Unlinked", note: "No custom domain yet" },
+  { title: "DNS pending", note: "Waiting for records to take effect" },
+  { title: "Live", note: "Hotel site on its own domain" },
+];
+
+export function MapSearchDiagram() {
+  return <Flow steps={mapSteps} caption="The map search: the page passes in hotels, and the component handles clusters, pins and zoom." />;
+}
+
+export function RatesGridDiagram() {
+  return <Flow steps={ratesSteps} caption="The rates grid sends only what the hotel changed." />;
+}
+
+export function DomainStatusDiagram() {
+  return <Flow steps={domainSteps} caption="A custom domain moves through three states, and the screen shows which one it's in." />;
+}
