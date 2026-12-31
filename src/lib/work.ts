@@ -28,12 +28,12 @@ export const caseStudies: CaseStudy[] = [
   {
     slug: "report-engine",
     visual: "Report engine",
-    title: "A report engine that writes its own layouts",
+    title: "From JSON templates to AI-assisted report pages",
     summary:
-      "A JSON-driven rendering engine behind 10 report types, plus an LLM pipeline that turns a plain-English prompt into a report definition.",
-    context: "Fountane · Healthcare platform",
+      "How I built the shared package behind our JSON-driven health reports, then led the move to a Figma-to-code workflow that cut a new report from one to two weeks to a day or two.",
+    context: "Fountane · Cascaid healthcare platform",
     role: "Frontend Lead",
-    tags: ["Server-driven UI", "LLM pipeline"],
+    tags: ["React", "TypeScript", "Server-driven UI", "Figma Make", "Cursor", "Vite"],
     featured: true,
     updated: "2026-12-31",
   },

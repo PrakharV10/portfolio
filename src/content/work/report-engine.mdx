@@ -1,13 +1,108 @@
-## The problem
+Patients receive interactive reports for different imaging scans. I worked on the frontend across two generations of the system, creating the shared package behind the first and leading the move to the second. The report data came from the data team's platform, and backend teammates built the services that stored and served it.
 
-Every new health report was built by hand, which made report work slow and hard to keep consistent.
+## V1: reports as JSON
 
-## What I did
+I created the shared React package that turned report JSON into pages. Each block named a type, and a typed registry matched it to a component. The patient and admin apps used the same package.
 
-- Designed a JSON-driven, server-driven UI rendering engine: a report is a definition, and the engine draws it.
-- Built an LLM pipeline that turns a plain-English prompt into a structured report definition, so new reports can be drafted without hand-writing JSON.
+```tsx
+type BlockProps = { Heading: HeadingProps; ScoreBar: ScoreBarProps };
 
-## The result
+const registry: {
+  [K in keyof BlockProps]: React.ComponentType<BlockProps[K]>;
+} = { Heading, ScoreBar };
+```
 
-- One engine powers 10 report types.
-- Building a health report takes 80% less time.
+With contributions from the team, the package grew to 93 block types, including six layouts. TypeScript flagged any declared type without a component.
+
+**The problem:** the process was very manual. Each new report needed a backend template, sample JSON on the frontend, and often new components.
+
+## V2: from Figma to a working route
+
+I led the effort to change the starting point from JSON to the approved design. Teammates built part of the implementation. The new workflow was:
+
+1. **Design** the report in Figma.
+2. **Convert** it to React with Figma Make.
+3. **Import** the exported zip into our monorepo.
+4. **Clean up** with Cursor: remove unused code and reuse what we had.
+5. **Connect** the live data and publish it on a new route.
+
+The export was a starting point, not production code. AI handled much of the repetitive work, and developers reviewed and finished it.
+
+### Rules that kept the AI on track
+
+I led the work to get our Cursor rules ready, with teammates writing some of them. They covered adding a report, swapping exported markup for shared components, and tagging analytics. The main workflows made the AI show a plan and wait for approval.
+
+```md
+# Add a report
+1. Ask for the report name and the export folder.
+2. Show the plan and wait for approval.
+3. Create one folder and one lazy route.
+4. Never copy values from another report.
+5. Run the build.
+```
+
+### One app, isolated reports
+
+Five reports live in one app. Each has its own folder and loads only when opened.
+
+```tsx
+const HeartReport = lazy(() => import("./reports/heart"));
+
+const routes = [{ path: "/heart", element: <HeartReport /> }];
+```
+
+### Making exported code run
+
+A small Vite plugin points Figma's image imports to one shared folder.
+
+```ts
+const figmaAssets = () => ({
+  name: "figma-assets",
+  resolveId(id: string) {
+    if (!id.startsWith("figma:asset/")) return;
+    return path.join(assetsDir, id.replace("figma:asset/", ""));
+  },
+});
+```
+
+### Handling missing results
+
+Sections can hide when a value is missing, so patients don't see empty cards.
+
+```tsx
+const hasValue = (v: unknown) => v != null && v !== "" && v !== "NA";
+
+{hasValue(report.score) && <ScoreCard score={report.score} />}
+```
+
+## Cleaning up the repo
+
+Design exports bring a lot of code that never gets used. By the time the reports shared one app, the repo also held four older standalone apps. I cleaned up the whole repo:
+
+- Removed the old apps, unused exported components and leftover files.
+- Moved duplicated logic into a shared package.
+- Updated the Cursor rules and docs to match the new structure.
+
+|               | Before | After |
+| ------------- | -----: | ----: |
+| Tracked files |  1,122 |   310 |
+| Code files    |    854 |   235 |
+| Apps          |      5 |     1 |
+
+That removed about 86,000 lines, leaving one app and one clear place to add a report.
+
+## Running both versions
+
+A version setting on each report type tells the main app whether to render JSON blocks or open the V2 page. Older reports kept working as new ones moved over.
+
+## Opening a report
+
+Report links carry IDs, not medical results. Signed-out patients confirm their date of birth, then finish account setup or sign in to see the report.
+
+## What changed
+
+V1 made reports configurable, but each one took a lot of manual setup. V2 starts from the approved design, uses AI for the repetitive conversion, and keeps developers in charge of review and data connections.
+
+The switch also made reports much faster to ship. With V1, one report took one to two weeks from design through development and full testing. With V2, the same work took a day or two.
+
+*Code snippets are simplified to show the approach, not copied from the product.*
