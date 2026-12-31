@@ -2,6 +2,12 @@ import Link from "next/link";
 import { caseStudies } from "@/lib/work";
 import { site } from "@/lib/site";
 import { ContactLinks } from "@/components/ContactLinks";
+import { MonorepoDiagram, ReportV2Diagram } from "@/components/diagrams";
+
+const previews: Record<string, React.ReactNode> = {
+  "report-engine": <ReportV2Diagram compact />,
+  "cascaid-monorepo": <MonorepoDiagram compact />,
+};
 
 const stats = [
   { value: "18 → 9 MB", label: "Production bundle halved with code splitting and lazy loading" },
@@ -81,9 +87,9 @@ export default function Home() {
           <article key={c.slug} className="flex flex-col gap-4 border-b border-line pb-7 md:flex-row md:items-center md:gap-10 md:pb-10">
             <div
               aria-hidden="true"
-              className={`flex aspect-[16/10] w-full items-center justify-center rounded-xl bg-tint text-sm text-muted md:w-[53%] ${i % 2 === 1 ? "md:order-2" : ""}`}
+              className={`flex w-full items-center justify-center rounded-xl bg-tint p-4 sm:p-6 md:aspect-[16/10] md:w-[53%] ${i % 2 === 1 ? "md:order-2" : ""}`}
             >
-              {c.visual} · screenshot
+              <div className="w-full">{previews[c.slug] ?? <p className="text-center text-sm text-muted">{c.visual}</p>}</div>
             </div>
             <div className="flex flex-col gap-3 md:flex-1 md:gap-3.5">
               <Eyebrow>

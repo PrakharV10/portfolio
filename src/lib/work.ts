@@ -6,7 +6,7 @@ export type CaseStudy = {
   role: string;
   tags: string[];
   featured: boolean;
-  /** Short label shown in the screenshot placeholder until a real image is added. */
+  /** Short label shown on the home page card when it has no diagram. */
   visual: string;
   /** Date the case study was last edited (YYYY-MM-DD). Used for the sitemap and Article JSON-LD. */
   updated: string;
@@ -16,12 +16,12 @@ export const caseStudies: CaseStudy[] = [
   {
     slug: "cascaid-monorepo",
     visual: "Cascaid apps",
-    title: "One monorepo for four healthcare apps",
+    title: "One monorepo, two healthcare brands",
     summary:
-      "Set up Turborepo from scratch with shared packages, lint and type standards, and feature flags for client branding and staged rollouts.",
-    context: "Fountane · Healthcare",
+      "How I moved Cascaid's React app into a Turborepo, set up the shared packages and white-label foundation behind SimonMed's branded app, and cut the production build from about 18 MB to about 9 MB.",
+    context: "Fountane · Cascaid healthcare platform",
     role: "Frontend Lead",
-    tags: ["Turborepo", "React", "Feature flags"],
+    tags: ["Turborepo", "Bun", "React", "TypeScript", "White-labelling", "Vite"],
     featured: true,
     updated: "2026-12-31",
   },

@@ -4,6 +4,8 @@ Patients receive interactive reports for different imaging scans. I worked on th
 
 I created the shared React package that turned report JSON into pages. Each block named a type, and a typed registry matched it to a component. The patient and admin apps used the same package.
 
+<ReportV1Diagram />
+
 ```tsx
 type BlockProps = { Heading: HeadingProps; ScoreBar: ScoreBarProps };
 
@@ -25,6 +27,8 @@ I led the effort to change the starting point from JSON to the approved design. 
 3. **Import** the exported zip into our monorepo.
 4. **Clean up** with Cursor: remove unused code and reuse what we had.
 5. **Connect** the live data and publish it on a new route.
+
+<ReportV2Diagram />
 
 The export was a starting point, not production code. AI handled much of the repetitive work, and developers reviewed and finished it.
 

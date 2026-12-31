@@ -1,14 +1,113 @@
+Cascaid needed a patient app and an admin app, and the patient app also had to work as SimonMed's branded product. I started the frontend, moved it into a monorepo, and set up the shared packages and white-label foundation the team built on.
+
 ## The problem
 
-Cascaid needed several React apps for patients, staff and white-label clients. Building each one on its own would have meant copied components, drifting lint rules and slow releases.
+The project began in December 2024 as a single React app. Then the scope grew:
 
-## What I did
+- An admin app needed the same login, API calls and UI.
+- SimonMed needed its own look, wording and features.
+- More developers were joining.
 
-- Set up a Turborepo monorepo from scratch, with shared packages for UI, configuration and TypeScript and ESLint standards.
-- Added versioning for the shared packages so apps could upgrade on their own schedule.
-- Added feature flags for client branding and staged rollouts across 2 white-label tenants.
+Copying the app for each case would have meant fixing every bug several times.
+
+## Moving to a monorepo
+
+In March 2025 I converted the app into a Turborepo with Bun workspaces. Within a few days, the API client, hooks, theme, tooling and UI had their own packages. I added the admin app on 1 April.
+
+```txt
+apps/
+  patient/
+  admin/
+packages/
+  api  hooks  auth  utils  config
+  ui-base  ui-form  ui-shared
+  theme  assets  reports  observability
+```
+
+There are now two apps and 12 shared packages. I set up 11 of them, and teammates have extended them since.
+
+<MonorepoDiagram />
+
+Turborepo builds each package's dependencies first and can reuse earlier results. Developers can also run just one app.
+
+```json
+{
+  "tasks": {
+    "build": { "dependsOn": ["^build"], "outputs": ["dist/**"] },
+    "dev": { "cache": false, "persistent": true }
+  }
+}
+```
+
+## Sharing the API without sharing app setup
+
+Each app handles its own connection settings. The shared package only defines the calls, and each app passes in its client.
+
+```ts
+// shared package
+export const userService = (http: HttpClient) => ({
+  getUser: (id: string) => http.get(`/users/${id}`),
+});
+
+// each app
+export const services = { user: userService(appHttpClient) };
+```
+
+## One codebase, two brands
+
+An environment variable picks the brand when the app is built. White-labelling has three layers:
+
+1. **Theme:** colours, fonts and component styles.
+2. **Brand settings:** logos, legal links, wording and layout.
+3. **Feature flags:** which parts of the product are switched on.
+
+<BrandFlowDiagram />
+
+```ts
+const brands = { cascaid, simonMed };
+
+export const brand = brands[env.BRAND as keyof typeof brands] ?? brands.cascaid;
+```
+
+The theme loader turns brand colours into CSS variables, so shared components don't need to know which brand they're showing.
+
+```ts
+for (const [name, value] of Object.entries(brand.colors)) {
+  document.documentElement.style.setProperty(`--color-${name}`, value);
+}
+```
+
+I built the theme switching and the first brand settings, and later updated the colours and logos for SimonMed's rebrand. Teammates did much of the later work on SimonMed's login screens and settings.
+
+## Making the app lighter
+
+I worked on what the browser has to download:
+
+- Pages load only when someone opens them.
+- Large libraries are split into separate files.
+- Production builds are minified, with console logs removed.
+
+Together, these changes cut the production build from about 18 MB to about 9 MB.
+
+```ts
+manualChunks(id) {
+  if (/node_modules\/(react|react-dom|antd|rc-)/.test(id)) return "react-ui";
+  if (id.includes("pdf-viewer")) return "pdf";
+}
+```
+
+Splitting took a few attempts. React and Ant Design first went into separate files, but Ant Design needs React as it starts, so I put them back together.
+
+## Working as a team
+
+Shared linting, formatting and TypeScript settings live in one package. Checks run before each commit, so style and type problems surface early.
+
+I also mentored three junior frontend developers as the team grew.
 
 ## The result
 
-- 4 React applications run from one repository.
-- The production bundle went from 18 MB to 9 MB through code splitting, tree shaking and lazy loading.
+- Two apps and 12 shared packages in one repo.
+- Two brands built from the same code.
+- One place to fix shared login, API and UI code.
+
+*Code snippets are simplified to show the approach, not copied from the product.*
