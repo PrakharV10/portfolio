@@ -64,12 +64,12 @@ export const caseStudies: CaseStudy[] = [
   {
     slug: "invact-metaversity",
     visual: "Metaversity campus",
-    title: "3D campus in the browser",
+    title: "Shrinking a 3D campus so it runs in the browser",
     summary:
-      "Founding engineer on Next.js and React Three Fiber; cut network load by 90% with asset and CDN work.",
+      "An online campus built with React 17 and React Three Fiber: Draco cut the city model by 83%, collisions run in a web worker, and spaces load on entry.",
     context: "Invact Metaversity · 3D web",
     role: "Founding engineer",
-    tags: ["Next.js", "React Three Fiber", "Performance"],
+    tags: ["React", "React Three Fiber", "three.js", "Performance"],
     featured: false,
     updated: "2026-12-31",
   },

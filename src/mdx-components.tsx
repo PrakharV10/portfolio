@@ -1,6 +1,7 @@
 import type { MDXComponents } from "mdx/types";
 import {
   BrandFlowDiagram,
+  CampusLoadDiagram,
   DomainStatusDiagram,
   MapSearchDiagram,
   MonorepoDiagram,
@@ -19,6 +20,7 @@ const components: MDXComponents = {
   RatesGridDiagram,
   RatesEditorDiagram,
   DomainStatusDiagram,
+  CampusLoadDiagram,
   h2: (props) => <h2 className="mt-10 font-display text-2xl font-bold sm:text-[28px]" {...props} />,
   h3: (props) => <h3 className="mt-8 font-display text-xl font-bold" {...props} />,
   p: (props) => <p className="mt-4 text-base leading-[1.75] text-[#33373e] sm:text-[17px]" {...props} />,

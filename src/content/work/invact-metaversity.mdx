@@ -1,14 +1,170 @@
-## The problem
+Invact Metaversity was an online campus that ran in the browser. Students picked an avatar and walked through a 3D city to a classroom, breakout rooms, a theatre, a café and a library. Inside, they could talk over voice and video, chat, raise a hand, gather at a table, and share their screen on screens inside the world.
 
-Invact Metaversity put a learning campus inside 3D virtual spaces in the browser, where heavy assets can make a page slow to load.
+I was one of the first engineers and made the first commit to the Metaversity monorepo in January 2022. Over the next year I wrote about 400 of its commits, including the largest share of the 3D code, and ran most of the weekly releases. We built the campus so that about 100 students could share a space at once on a MacBook Air M1. Most of my work was about keeping a 3D world that size small enough to download and smooth enough to walk around in.
 
-## What I did
+<CampusLoadDiagram />
 
-- Built the Metaversity web app as a founding engineer, with Next.js, Three.js, React Three Fiber and TypeScript.
-- Optimised 3D assets and set CDN cache-control rules on Netlify.
-- Set up monitoring, alerting and reliability processes for the Invact LMS.
+## How the app fits together
 
-## The result
+The campus lived in a Lerna monorepo with two packages:
 
-- Network load on the Metaverse platform dropped by 90%.
-- The LMS supported 5,000+ concurrent students.
+- **ui:** React 17 and TypeScript, with three.js and React Three Fiber for the world, drei for helpers, Zustand for state and Chakra UI for the screens around it.
+- **api:** Express, Prisma and Supabase.
+
+Voice, video and screen share ran on 100ms. Each student's position went out every 200 ms, so everyone saw everyone else walking around. The world had six spaces and eight avatars to choose from.
+
+Later in 2022 I also worked on Metafolio, a separate Next.js Turborepo with apps for students and admins.
+
+## Keeping the world light
+
+A 3D campus is mostly downloads. Before a student can take a step, the browser needs the city, its props and the avatars, so the size of those files decides how long people wait at the door.
+
+### Draco compression
+
+The 3D team exported models as glTF. I ran them through `gltfjsx --transform`, which compresses the geometry with Draco and writes a React component for the model, and I documented the workflow so the rest of the team could use it.
+
+```bash
+npx gltfjsx city.glb --transform --types
+```
+
+drei's loader decodes Draco by itself, so the component only has to point at the compressed file:
+
+```tsx
+const CITY = "/maps/city-transformed.glb";
+
+function City() {
+  const { scene } = useGLTF(CITY);
+  return <primitive object={scene} />;
+}
+
+useGLTF.preload(CITY);
+```
+
+These were the savings on the files I compressed:
+
+| Model | Before | After | Saving |
+|---|---|---|---|
+| City map | 15.8 MB | 2.7 MB | 83% |
+| Two teacher avatars | 3.4 MB | 0.8 MB | 76% |
+| Six student avatars | 4.2 MB | 1.9 MB | 54% |
+
+The city grew again to about 6.6 MB as we added content, but it stayed well under the original.
+
+### One mesh for many props
+
+The city has a lot of repeated objects: trees, lamps, chairs, tables and books. Drawing each one as its own mesh means one draw call per object. I drew each kind as a single instanced mesh instead, placed from a JSON file the 3D team exported.
+
+```tsx
+function Trees({ placements }: { placements: Placement[] }) {
+  const { geometry, material } = useTreeModel();
+  return (
+    <Instances geometry={geometry} material={material}>
+      {placements.map((p) => (
+        <Instance key={p.id} position={p.position} rotation={p.rotation} scale={p.scale} />
+      ))}
+    </Instances>
+  );
+}
+```
+
+### Load the first space, defer the rest
+
+The first load fetches only what a student needs to start: the avatars, the city and its props. The café, library, theatre and other spaces load when someone walks through their door. That brought the first download to about 13.7 MB, against about 39.6 MB for every model in the app. I built the loading screen and moved the preload list into one place, so adding a model to the first load was a one-line change.
+
+```ts
+export const FIRST_LOAD = [...AVATARS, CITY, ...CITY_PROPS];
+
+FIRST_LOAD.forEach((url) => useGLTF.preload(url));
+
+const enter = (door: Door) => setSpace(door.target); // that space loads now
+```
+
+## Walking, sitting and bumping into walls
+
+I wrote the movement, collisions and most of the interaction code.
+
+### Collisions off the main thread
+
+The student is a capsule, and the world is one merged mesh with a bounding volume tree from three-mesh-bvh. Building that tree for a 162,000-triangle city takes long enough to freeze the page, so it's built in a web worker while the loading screen is up. The worker follows the pattern from three-mesh-bvh's own examples.
+
+```ts
+const geometry = mergeStaticMeshes(cityScene);
+const bvh = await bvhWorker.generate(geometry);
+geometry.boundsTree = bvh;
+setCollider(new Mesh(geometry));
+```
+
+Each frame, the capsule is tested against nearby triangles and pushed out of anything it overlaps:
+
+```ts
+collider.geometry.boundsTree.shapecast({
+  intersectsBounds: (box) => box.intersectsBox(capsuleBox),
+  intersectsTriangle: (tri) => {
+    const distance = tri.closestPointToSegment(segment, onTriangle, onCapsule);
+    if (distance < radius) pushOut(segment, onTriangle, onCapsule, radius - distance);
+  },
+});
+```
+
+### Doors and chairs
+
+Holding Space highlights the doors and chairs nearby. Clicking a door teleports you to that space, and clicking a chair sits you down and switches the camera to first person. I also wrote the spawn and respawn logic that decides where students appear.
+
+### Other ways in
+
+I built the first versions of the touch controls, for tablets and phones, and of VR support with @react-three/xr.
+
+## Releases and caching
+
+The UI deployed to Netlify, with a preview for every branch, and the API deployed to Azure Web Apps through GitHub Actions. A teammate set up the main pipeline. I ran the releases and kept the deployments working: I made 23 of the 31 version releases and fixed the Azure packaging, workspace, Prisma and Netlify workflow problems as they came up.
+
+We released weekly. Code froze on Friday, QA ran on Saturday, and the release went out on Tuesday at 9 AM. Commits followed the conventional format, so Lerna could version each package on its own and write the changelogs.
+
+```bash
+npx lerna version --conventional-commits
+```
+
+The 3D files are big and rarely change, so they're cached for a long time and get a new filename when they do change. Avatars are cached for a week. A teammate set up these rules and I added the sky texture to them.
+
+```toml
+[[headers]]
+  for = "/maps/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/avatars/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+```
+
+## A phone call when something breaks
+
+I set up Sentry in the Metafolio apps and later added session replay, so we could watch what a student did before an error.
+
+I also built a small integrations server in Express and deployed it to Azure. When Sentry raises an alert, it calls a webhook on that server, and the server rings the on-call developer through Twilio.
+
+```ts
+app.post("/alerts/sentry", async (req, res) => {
+  if (req.body.action === "triggered") {
+    await twilio.calls.create({
+      to: ON_CALL_NUMBER,
+      from: TWILIO_NUMBER,
+      twiml: "<Response><Say>A Metaversity alert just fired.</Say></Response>",
+    });
+  }
+  res.sendStatus(200);
+});
+```
+
+I also wrote the class reminders that go out 15, 10 and 5 minutes before a session starts.
+
+## What I'd do differently
+
+Most of the remaining weight is in textures, which are mostly 1024 × 1024 PNGs. Compressing them with KTX2 would be the next big saving. I'd also measure load times and frame rates on the target laptop, so a claim like "smooth for 100 students" has numbers behind it.
+
+## Stack
+
+React 17, TypeScript, three.js, React Three Fiber, drei, three-mesh-bvh, Zustand, Chakra UI, 100ms, Express, Prisma, Supabase, Lerna, Netlify, Azure, Sentry, Twilio. Metafolio used Next.js and Turborepo.
+
+*Code snippets are simplified to show the approach, not copied from the product.*

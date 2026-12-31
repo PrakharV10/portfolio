@@ -84,3 +84,15 @@ const ratesEditorSteps = [
 export function RatesEditorDiagram() {
   return <Flow steps={ratesEditorSteps} caption="Edit, compare, save: only the cells a hotel changed are sent." />;
 }
+
+const campusLoadSteps = [
+  { title: "First load", note: "Avatars, city and props, about 13.7 MB" },
+  { title: "Build colliders", note: "Collision tree made in a web worker" },
+  { title: "Walk the city", note: "Capsule pushed out of walls each frame" },
+  { title: "Open a door", note: "Hold Space, click to enter" },
+  { title: "Load the space", note: "Café, library or theatre on entry" },
+];
+
+export function CampusLoadDiagram() {
+  return <Flow steps={campusLoadSteps} caption="Only the city loads up front. Every other space downloads when a student walks in." />;
+}
