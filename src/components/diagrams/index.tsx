@@ -72,3 +72,15 @@ export function RatesGridDiagram() {
 export function DomainStatusDiagram() {
   return <Flow steps={domainSteps} caption="A custom domain moves through three states, and the screen shows which one it's in." />;
 }
+
+const ratesEditorSteps = [
+  { title: "Load inventory", note: "Flat list reshaped into a grid" },
+  { title: "Edit cells", note: "One by one or with the bulk panel" },
+  { title: "Compare", note: "Form against the loaded data" },
+  { title: "Save changes only", note: "Rooms and rates as two requests" },
+  { title: "Two messages", note: "Each save reports success or an error" },
+];
+
+export function RatesEditorDiagram() {
+  return <Flow steps={ratesEditorSteps} caption="Edit, compare, save: only the cells a hotel changed are sent." />;
+}

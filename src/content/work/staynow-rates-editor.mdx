@@ -1,0 +1,125 @@
+Hotels on StayNow set their prices and room counts in the hotel admin. Every room type and rate plan has settings for every date, so editing a few weeks of prices means changing a lot of values at once. The rates and availability editor is where they do it, in one grid.
+
+I rebuilt the editor in March and April 2024 from a teammate's first version. I restructured it and wrote the save logic, the change comparison, the filters, the footer and the prompt before losing edits. It's a Next.js 13 app built with Ant Design, RTK Query and GraphQL.
+
+<RatesEditorDiagram />
+
+## The data
+
+Each cell in the grid is one setting for one date. There are two kinds of rows:
+
+- **Room type rows:** open or closed, rooms available, and the booking cutoff.
+- **Rate plan rows:** open or closed, the nightly price before tax, minimum and maximum nights, and whether guests can arrive or leave that day.
+
+Prices belong to a rate plan inside a room type, so one room can have several prices on the same date.
+
+### From a flat list to a grid
+
+The server returns inventory as a flat list of entries, one per room or plan per date. The editor reshapes it into a lookup keyed by room, plan and date, so each cell can find its value directly.
+
+```ts
+type Entry = { roomId: string; planId?: string; date: string; values: CellValues };
+
+function toGrid(entries: Entry[]) {
+  const grid: Grid = {};
+  for (const { roomId, planId, date, values } of entries) {
+    const room = (grid[roomId] ??= { days: {}, rates: {} });
+    if (planId) (room.rates[planId] ??= {})[date] = values;
+    else room.days[date] = values;
+  }
+  return grid;
+}
+```
+
+### One form, one path per cell
+
+The whole grid lives inside one form. Each input gets a path that says exactly which room, plan, date and setting it holds, so the form state has the same shape as the grid.
+
+```tsx
+<Form.Item name={[roomId, "rates", planId, date, "price"]}>
+  <InputNumber min={0} precision={2} />
+</Form.Item>
+```
+
+## The grid
+
+The editor is an Ant Design table. Room types and rate plans expand to show their settings. The date header and the name column stay in place while you scroll, so you always know which room and which day a cell belongs to.
+
+The grid shows 16 dates at a time. The arrows move 15 days, so the last date of one view is the first date of the next and you never lose your place.
+
+```ts
+const VISIBLE_DAYS = 16;
+const STEP = VISIBLE_DAYS - 1;
+
+const next = () => setStart((d) => addDays(d, STEP));
+const prev = () => setStart((d) => addDays(d, -STEP));
+```
+
+### Bulk edits
+
+Changing one cell at a time is slow for a whole season, so a side panel applies a change across many cells. A hotel picks a date range, the weekdays it applies to, and the new values. For open or closed there is also a "No change" option, so a bulk price change doesn't accidentally reopen a closed date.
+
+## Saving only what changed
+
+When a hotel presses save, the editor compares the form with the data it loaded and sends only the fields that are different. A price change on three dates sends three values, not the whole table.
+
+```ts
+function changedFields(loaded: Grid, edited: Grid) {
+  const changes: Change[] = [];
+  for (const [path, value] of cellsOf(edited)) {
+    if (!isEqual(get(loaded, path), value)) changes.push({ path, value });
+  }
+  return changes;
+}
+```
+
+Room changes and rate changes save as two separate requests. I split what used to be one combined message into two, so a hotel sees whether its room settings and its prices each saved, with its own success or error message.
+
+## The bug that shaped the design
+
+In April 2024, bulk edits started sending wrong data. The cause was old form values. When a hotel moved to another set of dates, the form still held values for the dates it had just left, and those stale values got mixed into what was sent.
+
+I fixed it in two steps. First, the editor clears the grid's form values whenever the dates change, so it only ever holds the 16 dates on screen. A week later I did the same for filters, which had the same problem, and rewrote the comparison.
+
+Clearing the form on a date change would throw away edits, so the editor asks first.
+
+```ts
+function changeDates(nextStart: Date) {
+  if (form.isFieldsTouched()) {
+    Modal.confirm({
+      title: "Discard unsaved changes?",
+      onOk: () => moveTo(nextStart),
+    });
+    return;
+  }
+  moveTo(nextStart);
+}
+
+function moveTo(nextStart: Date) {
+  form.resetFields();
+  setStart(nextStart);
+}
+```
+
+## Guardrails
+
+- Values can't go negative, and prices round to two decimal places.
+- Past dates are locked, judged by the time zone of the browser.
+- Hotels whose rates come from a connected property management system see the grid as read-only.
+
+## Keeping a big table responsive
+
+A table this size re-renders a lot. The column definitions and rows are memoised, so they're rebuilt only when the dates, filters or loaded data change, not on every keystroke.
+
+```ts
+const columns = useMemo(() => buildColumns(visibleDates), [visibleDates]);
+const rows = useMemo(() => buildRows(grid, filters), [grid, filters]);
+```
+
+I also made the date header stick to the top while scrolling.
+
+## Stack
+
+Next.js 13, TypeScript, Ant Design (Table, Form), RTK Query, GraphQL
+
+*Code snippets are simplified to show the approach, not copied from the product.*

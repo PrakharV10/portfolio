@@ -50,6 +50,18 @@ export const caseStudies: CaseStudy[] = [
     updated: "2026-12-31",
   },
   {
+    slug: "staynow-rates-editor",
+    visual: "Rates editor",
+    title: "A rates grid that saves only what changed",
+    summary:
+      "Rebuilding StayNow's hotel rates and availability editor: one form for a grid of rooms, plans and dates, bulk edits, and saves that send only the cells a hotel changed.",
+    context: "Fountane · StayNow hotel admin",
+    role: "Frontend engineer",
+    tags: ["React", "Ant Design", "TypeScript", "RTK Query", "GraphQL"],
+    featured: false,
+    updated: "2026-12-31",
+  },
+  {
     slug: "invact-metaversity",
     visual: "Metaversity campus",
     title: "3D campus in the browser",
